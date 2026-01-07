@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  web-clearnet:
+    image: localhost/foci26:latest
+    container_name: atproto-clearnet
+    environment:
+      - DID=did:web:example.com
+      - DOMAIN=example.com
+      - SIGNING_KEY=<your-signing-key>
+      - ONION_ADDRESS=<your-onion-address>
+    ports:
+      - "5001:5000"
+    restart: unless-stopped
+    networks:
+      - atproto-net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  web-onion:
+    image: localhost/foci26:latest
+    container_name: atproto-onion
+    environment:
+      - DID=did:web:<your-onion-address>
+      - SIGNING_KEY=<your-signing-key>
+      - CLEARNET_DOMAIN=example.com
+      - DOMAIN=<your-onion-address>
+      - ONION_ADDRESS=<your-onion-address>
+    networks:
+      - atproto-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  tor:
+    image: osminogin/tor-simple:latest
+    container_name: atproto-tor
+    volumes:
+      - ./torrc:/etc/tor/torrc:ro,z
+      - tor-data:/var/lib/tor:z
+    ports:
+      - "9050:9050"
+    networks:
+      - atproto-net
+    restart: unless-stopped
+    depends_on:
+      - web-onion
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: atproto-cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
+    networks:
+      - atproto-net
+    restart: unless-stopped
+    depends_on:
+      - web-clearnet
+    profiles:
+      - cloudflare
+
+networks:
+  atproto-net:
+    driver: bridge
+
+volumes:
+  tor-data:

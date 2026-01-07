@@ -1,0 +1,14 @@
+{
+  "name": "http-signature-verifier",
+  "version": "2.0.0",
+  "description": "Firefox extension for verifying RFC 9421 HTTP Message Signatures using DID-based public keys",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/background.js --bundle --outfile=background.js --format=iife --platform=browser --target=firefox102",
+    "watch": "esbuild src/background.js --bundle --outfile=background.js --format=iife --platform=browser --target=firefox102 --watch"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "esbuild": "^0.20.0"
+  }
+}
